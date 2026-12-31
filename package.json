@@ -9,7 +9,11 @@
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/preferences": "^7.0.0",
     "@capacitor/share": "^7.0.0",
-    "@capgo/capacitor-updater": "^7.0.0"
+    "@capgo/capacitor-updater": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0",
+    "@capacitor/motion": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0",
+    "@capacitor/clipboard": "^7.0.0"
   },
   "description": "Simple calculator — built with App Please",
   "devDependencies": {

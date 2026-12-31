@@ -429,22 +429,25 @@
 
         .theme-presets {
             display: flex;
+            flex-wrap: wrap;
             gap: 8px;
-            overflow-x: auto;
             padding-bottom: 4px;
-            -webkit-overflow-scrolling: touch;
         }
 
         .theme-chip {
             background: rgba(255,255,255,0.1);
             border: 1px solid rgba(255,255,255,0.2);
             color: #fff;
-            padding: 6px 12px;
+            padding: 8px 6px;
             border-radius: 12px;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             cursor: pointer;
             white-space: nowrap;
-            flex-shrink: 0;
+            flex: 1 1 calc(33.33% - 6px);
+            max-width: calc(33.33% - 6px);
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .theme-chip:active {
             background: rgba(255,255,255,0.3);
@@ -462,7 +465,7 @@
             <div class="top-buttons">
                 <button class="icon-btn" id="openWallpaperModal" title="Settings">
                     <svg viewBox="0 0 24 24">
-                        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c-.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
                     </svg>
                 </button>
             </div>
@@ -567,6 +570,11 @@
                     <div class="theme-chip" onclick="applyThemePreset('neon')">Cyber Neon</div>
                     <div class="theme-chip" onclick="applyThemePreset('pastel')">Soft Pastel</div>
                     <div class="theme-chip" onclick="applyThemePreset('mono')">Minimal Mono</div>
+                    <div class="theme-chip" onclick="applyThemePreset('solarized')">Solarized</div>
+                    <div class="theme-chip" onclick="applyThemePreset('emerald')">Emerald</div>
+                    <div class="theme-chip" onclick="applyThemePreset('sunset')">Sunset Glow</div>
+                    <div class="theme-chip" onclick="applyThemePreset('royal')">Royal Purple</div>
+                    <div class="theme-chip" onclick="applyThemePreset('cyberpunk')">Cyberpunk</div>
                 </div>
 
                 <div class="color-customizer">
@@ -1042,6 +1050,31 @@
                 opBgColorInput.value = '#555555'; opTextColorInput.value = '#ffffff';
                 fnBgColorInput.value = '#383838'; fnTextColorInput.value = '#cccccc';
                 sciBgColorInput.value = '#1b1b1b'; sciTextColorInput.value = '#aaaaaa';
+            } else if (themeName === 'solarized') {
+                numBgColorInput.value = '#073642'; numTextColorInput.value = '#93a1a1';
+                opBgColorInput.value = '#b58900'; opTextColorInput.value = '#fdf6e3';
+                fnBgColorInput.value = '#586e75'; fnTextColorInput.value = '#eee8d5';
+                sciBgColorInput.value = '#002b36'; sciTextColorInput.value = '#2aa198';
+            } else if (themeName === 'emerald') {
+                numBgColorInput.value = '#064e3b'; numTextColorInput.value = '#a7f3d0';
+                opBgColorInput.value = '#059669'; opTextColorInput.value = '#ffffff';
+                fnBgColorInput.value = '#047857'; fnTextColorInput.value = '#ecfdf5';
+                sciBgColorInput.value = '#022c22'; sciTextColorInput.value = '#34d399';
+            } else if (themeName === 'sunset') {
+                numBgColorInput.value = '#4c1d95'; numTextColorInput.value = '#f5d0fe';
+                opBgColorInput.value = '#f43f5e'; opTextColorInput.value = '#ffffff';
+                fnBgColorInput.value = '#7c3aed'; fnTextColorInput.value = '#ffffff';
+                sciBgColorInput.value = '#3b0764'; sciTextColorInput.value = '#fb7185';
+            } else if (themeName === 'royal') {
+                numBgColorInput.value = '#311042'; numTextColorInput.value = '#e9d5ff';
+                opBgColorInput.value = '#a855f7'; opTextColorInput.value = '#ffffff';
+                fnBgColorInput.value = '#6b21a8'; fnTextColorInput.value = '#f3e8ff';
+                sciBgColorInput.value = '#1e0728'; sciTextColorInput.value = '#c084fc';
+            } else if (themeName === 'cyberpunk') {
+                numBgColorInput.value = '#120428'; numTextColorInput.value = '#ffe600';
+                opBgColorInput.value = '#00f0ff'; opTextColorInput.value = '#000000';
+                fnBgColorInput.value = '#2a0845'; fnTextColorInput.value = '#ff0055';
+                sciBgColorInput.value = '#090114'; sciTextColorInput.value = '#00ff66';
             }
             updateButtonColors();
         }

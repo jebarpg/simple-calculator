@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Wallpaper Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+        }
+
+        #app {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 0.3s ease;
+        }
+
+        /* Overlay to ensure readability on bright wallpapers */
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 1;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 3;
+        }
+
+        .mode-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        .mode-toggle:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .icon-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: #fff;
+        }
+
+        /* Calculator Container */
+        .calculator {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 450px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            max-height: 100vh;
+        }
+
+        /* Display */
+        .display-container {
+            padding: 14px 15px;
+            text-align: right;
+            word-break: break-all;
+            word-wrap: break-word;
+            min-height: 100px;
+            max-height: 130px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            margin-bottom: 12px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            overflow-y: auto;
+        }
+
+        .expression-operand {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.95rem;
+            min-height: 1.1rem;
+            margin-bottom: 2px;
+            font-weight: 400;
+        }
+
+        .previous-operand {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.8rem;
+            min-height: 0.9rem;
+            margin-bottom: 2px;
+        }
+
+        .current-operand {
+            color: #ffffff;
+            font-size: 2.3rem;
+            font-weight: 300;
+            line-height: 1.1;
+        }
+
+        /* Keypad Grids */
+        .keypad-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            padding-bottom: env(safe-area-inset-bottom, 20px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .keypad.scientific-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            display: none;
+        }
+
+        .calculator.is-scientific .keypad.standard-grid {
+            display: none;
+        }
+
+        .calculator.is-scientific .keypad.scientific-grid {
+            display: grid;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            height: 60px;
+            font-size: 1.3rem;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            user-select: none;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .calculator.is-scientific .btn {
+            height: 50px;
+            font-size: 1rem;
+            border-radius: 14px;
+        }
+
+        .btn:active {
+            transform: scale(0.94);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn.operator {
+            background: rgba(255, 149, 0, 0.75);
+            font-size: 1.5rem;
+        }
+
+        .calculator.is-scientific .btn.operator {
+            font-size: 1.2rem;
+        }
+
+        .btn.operator:active {
+            background: rgba(255, 149, 0, 0.95);
+        }
+
+        .btn.function {
+            background: rgba(255, 255, 255, 0.25);
+            color: #ff9f0a;
+        }
+
+        .btn.sci-fn {
+            background: rgba(100, 100, 120, 0.35);
+            color: #64d2ff;
+            font-size: 0.9rem;
+        }
+
+        .btn.sci-fn:active {
+            background: rgba(100, 100, 120, 0.55);
+        }
+
+        .btn.zero {
+            grid-column: span 2;
+            border-radius: 30px;
+            justify-content: center;
+            padding-left: 0;
+        }
+
+        .calculator.is-scientific .btn.zero {
+            border-radius: 14px;
+            padding-left: 0;
+            grid-column: span 2;
+        }
+
+        /* Modal for Wallpaper Selection */
+        .modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: #1c1c1e;
+            width: 100%;
+            max-height: 80vh;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.1, 1, 0.1, 1);
+        }
+
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: #0a84ff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .upload-section {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            color: #fff;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .upload-section input {
+            display: none;
+        }
+
+        .preset-title {
+            color: #8e8e93;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .wallpaper-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            overflow-y: auto;
+            max-height: 35vh;
+            padding-bottom: 10px;
+        }
+
+        .wallpaper-thumb {
+            aspect-ratio: 9/16;
+            border-radius: 12px;
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.1s, border-color 0.2s;
+        }
+
+        .wallpaper-thumb:active {
+            transform: scale(0.95);
+        }
+
+        .wallpaper-thumb.selected {
+            border-color: #0a84ff;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <div id="overlay"></div>
+
+        <!-- Top Bar with Mode Toggle & Wallpaper Button -->
+        <div class="top-bar">
+            <button class="mode-toggle" id="modeToggleBtn">Scientific</button>
+            <button class="icon-btn" id="openWallpaperModal" title="Change Wallpaper">
+                <svg viewBox="0 0 24 24">
+                    <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Calculator UI -->
+        <div class="calculator" id="calculatorBox">
+            <div class="display-container">
+                <div class="expression-operand" id="expressionOperand"></div>
+                <div class="previous-operand" id="previousOperand"></div>
+                <div class="current-operand" id="currentOperand">0</div>
+            </div>
+            
+            <div class="keypad-container">
+                <!-- Standard Keypad -->
+                <div class="keypad standard-grid">
+                    <button class="btn function" data-action="clear">AC</button>
+                    <button class="btn function" data-action="sign">+/-</button>
+                    <button class="btn function" data-action="percent">%</button>
+                    <button class="btn operator" data-action="divide">÷</button>
+                    
+                    <button class="btn" data-number="7">7</button>
+                    <button class="btn" data-number="8">8</button>
+                    <button class="btn" data-number="9">9</button>
+                    <button class="btn operator" data-action="multiply">×</button>
+                    
+                    <button class="btn" data-number="4">4</button>
+                    <button class="btn" data-number="5">5</button>
+                    <button class="btn" data-number="6">6</button>
+                    <button class="btn operator" data-action="subtract">-</button>
+                    
+                    <button class="btn" data-number="1">1</button>
+                    <button class="btn" data-number="2">2</button>
+                    <button class="btn" data-number="3">3</button>
+                    <button class="btn operator" data-action="add">+</button>
+                    
+                    <button class="btn zero" data-number="0">0</button>
+                    <button class="btn" data-number=".">.</button>
+                    <button class="btn operator" data-action="calculate">=</button>
+                </div>
+
+                <!-- Scientific Keypad -->
+                <div class="keypad scientific-grid">
+                    <button class="btn sci-fn" data-action="sin">sin</button>
+                    <button class="btn sci-fn" data-action="cos">cos</button>
+                    <button class="btn sci-fn" data-action="tan">tan</button>
+                    <button class="btn sci-fn" data-action="sqrt">√</button>
+
+                    <button class="btn sci-fn" data-action="asin">sin⁻¹</button>
+                    <button class="btn sci-fn" data-action="acos">cos⁻¹</button>
+                    <button class="btn sci-fn" data-action="atan">tan⁻¹</button>
+                    <button class="btn sci-fn" data-action="power">x^y</button>
+
+                    <button class="btn sci-fn" data-action="pi">π</button>
+                    <button class="btn sci-fn" data-action="e">e</button>
+                    <button class="btn sci-fn" data-action="log">log</button>
+                    <button class="btn sci-fn" data-action="ln">ln</button>
+
+                    <button class="btn sci-fn" data-action="square">x²</button>
+                    <button class="btn sci-fn" data-action="fact">n!</button>
+                    <button class="btn sci-fn" data-action="ans">Ans</button>
+                    <button class="btn sci-fn" data-action="paren">(</button>
+
+                    <button class="btn function" data-action="clear">AC</button>
+                    <button class="btn function" data-action="sign">+/-</button>
+                    <button class="btn function" data-action="percent">%</button>
+                    <button class="btn operator" data-action="divide">÷</button>
+
+                    <button class="btn" data-number="7">7</button>
+                    <button class="btn" data-number="8">8</button>
+                    <button class="btn" data-number="9">9</button>
+                    <button class="btn operator" data-action="multiply">×</button>
+
+                    <button class="btn" data-number="4">4</button>
+                    <button class="btn" data-number="5">5</button>
+                    <button class="btn" data-number="6">6</button>
+                    <button class="btn operator" data-action="subtract">-</button>
+
+                    <button class="btn" data-number="1">1</button>
+                    <button class="btn" data-number="2">2</button>
+                    <button class="btn" data-number="3">3</button>
+                    <button class="btn operator" data-action="add">+</button>
+
+                    <button class="btn zero" data-number="0">0</button>
+                    <button class="btn" data-number=".">.</button>
+                    <button class="btn operator" data-action="calculate">=</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wallpaper Modal -->
+        <div class="modal" id="wallpaperModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span>Choose Wallpaper</span>
+                    <button class="close-modal" id="closeModal">Done</button>
+                </div>
+                
+                <label class="upload-section">
+                    <span>Upload Custom Image</span>
+                    <input type="file" id="imageUpload" accept="image/*">
+                </label>
+
+                <div class="preset-title">Presets</div>
+                <div class="wallpaper-grid" id="presetGrid">
+                    <!-- Presets injected via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Calculator Mode Toggle ---
+        const modeToggleBtn = document.getElementById('modeToggleBtn');
+        const calculatorBox = document.getElementById('calculatorBox');
+        let isScientific = false;
+
+        modeToggleBtn.addEventListener('click', () => {
+            isScientific = !isScientific;
+            calculatorBox.classList.toggle('is-scientific', isScientific);
+            modeToggleBtn.innerText = isScientific ? 'Standard' : 'Scientific';
+            clearAll();
+            updateDisplay();
+        });
+
+        // --- Calculator Logic ---
+        const expressionOperandElement = document.getElementById('expressionOperand');
+        const previousOperandElement = document.getElementById('previousOperand');
+        const currentOperandElement = document.getElementById('currentOperand');
+        
+        let currentOperand = '0';
+        let previousOperand = '';
+        let expressionHistory = '';
+        let operation = undefined;
+        let resetScreen = false;
+        let lastResult = null;
+
+        function updateDisplay() {
+            currentOperandElement.innerText = formatNumber(currentOperand);
+            expressionOperandElement.innerText = expressionHistory;
+            
+            if (operation != null && !expressionHistory) {
+                previousOperandElement.innerText = `${formatNumber(previousOperand)} ${operation}`;
+            } else {
+                previousOperandElement.innerText = previousOperand && lastResult !== null ? `Ans = ${formatNumber(lastResult)}` : '';
+            }
+        }
+
+        function formatNumber(number) {
+            if (number === '') return '';
+            const stringNumber = number.toString();
+            if (stringNumber === 'Error' || stringNumber === 'NaN' || stringNumber === 'Infinity') return 'Error';
+            
+            if (stringNumber.includes('.')) {
+                const parts = stringNumber.split('.');
+                const integerDigits = parseFloat(parts[0]);
+                let integerDisplay = isNaN(integerDigits) ? '' : integerDigits.toLocaleString('en', { maximumFractionDigits: 0 });
+                return `${integerDisplay}.${parts[1]}`;
+            }
+            
+            const num = parseFloat(stringNumber);
+            if (isNaN(num)) return stringNumber;
+            return num.toLocaleString('en', { maximumFractionDigits: 10 });
+        }
+
+        function appendNumber(number) {
+            if (currentOperand === 'Error') {
+                currentOperand = '0';
+            }
+            if (resetScreen) {
+                currentOperand = '';
+                resetScreen = false;
+                if (!operation) {
+                    expressionHistory = '';
+                }
+            }
+            if (currentOperand.length >= 14) return;
+            if (number === '.' && currentOperand.includes('.')) return;
+            
+            if (currentOperand === '0' && number !== '.') {
+                currentOperand = number;
+            } else {
+                currentOperand += number;
+            }
+
+            if (operation) {
+                expressionHistory = `${formatNumber(previousOperand)} ${operation} ${formatNumber(currentOperand)}`;
+            } else {
+                expressionHistory = formatNumber(currentOperand);
+            }
+        }
+
+        function chooseOperation(opSymbol) {
+            if (currentOperand === 'Error') return;
+            if (currentOperand === '' && opSymbol !== '-') return;
+            
+            if (previousOperand !== '' && operation && !resetScreen) {
+                compute(false);
+            }
+            
+            operation = opSymbol;
+            previousOperand = currentOperand === '' ? '0' : currentOperand;
+            expressionHistory = `${formatNumber(previousOperand)} ${operation}`;
+            resetScreen = true;
+        }
+
+        function compute(isFinal = true) {
+            let computation;
+            const prev = parseFloat(previousOperand);
+            const curr = parseFloat(currentOperand);
+            if (isNaN(prev) || isNaN(curr)) return;
+
+            switch (operation) {
+                case '+':
+                    computation = prev + curr;
+                    break;
+                case '-':
+                    computation = prev - curr;
+                    break;
+                case '×':
+                    computation = prev * curr;
+                    break;
+                case '÷':
+                    computation = curr === 0 ? 'Error' : prev / curr;
+                    break;
+                case '^':
+                    computation = Math.pow(prev, curr);
+                    break;
+                default:
+                    return;
+            }
+
+            if (computation === 'Error' || isNaN(computation) || !isFinite(computation)) {
+                currentOperand = 'Error';
+                expressionHistory = 'Error';
+            } else {
+                computation = parseFloat(computation.toFixed(10));
+                if (isFinal) {
+                    expressionHistory = `${formatNumber(prev)} ${operation} ${formatNumber(curr)} =`;
+                    lastResult = computation;
+                    previousOperand = '';
+                    operation = undefined;
+                } else {
+                    previousOperand = computation.toString();
+                }
+                currentOperand = computation.toString();
+            }
+            resetScreen = true;
+        }
+
+        function clearAll() {
+            currentOperand = '0';
+            previousOperand = '';
+            expressionHistory = '';
+            operation = undefined;
+            resetScreen = false;
+        }
+
+        function updateSign() {
+            if (currentOperand === 'Error' || currentOperand === '0') return;
+            currentOperand = (parseFloat(currentOperand) * -1).toString();
+            if (operation) {
+                expressionHistory = `${formatNumber(previousOperand)} ${operation} ${formatNumber(currentOperand)}`;
+            } else {
+                expressionHistory = formatNumber(currentOperand);
+            }
+        }
+
+        function percentage() {
+            if (currentOperand === 'Error') return;
+            currentOperand = (parseFloat(currentOperand) / 100).toString();
+            if (operation) {
+                expressionHistory = `${formatNumber(previousOperand)} ${operation} ${formatNumber(currentOperand)}`;
+            } else {
+                expressionHistory = formatNumber(currentOperand);
+            }
+        }
+
+        // Scientific functions calculation helpers
+        function applyUnarySci(fnName) {
+            if (currentOperand === 'Error') return;
+            const val = parseFloat(currentOperand);
+            let res;
+
+            switch(fnName) {
+                case 'sin': res = Math.sin(val * Math.PI / 180); break;
+                case 'cos': res = Math.cos(val * Math.PI / 180); break;
+                case 'tan': res = Math.tan(val * Math.PI / 180); break;
+                case 'asin': res = Math.asin(val) * 180 / Math.PI; break;
+                case 'acos': res = Math.acos(val) * 180 / Math.PI; break;
+                case 'atan': res = Math.atan(val) * 180 / Math.PI; break;
+                case 'sqrt': res = val < 0 ? 'Error' : Math.sqrt(val); break;
+                case 'square': res = val * val; break;
+                case 'log': res = val <= 0 ? 'Error' : Math.log10(val); break;
+                case 'ln': res = val <= 0 ? 'Error' : Math.log(val); break;
+                case 'fact': 
+                    if (val < 0 || !Number.isInteger(val)) { res = 'Error'; } 
+                    else {
+                        res = 1;
+                        for(let i=2; i<=val; i++) res *= i;
+                    }
+                    break;
+                default: return;
+            }
+
+            if (res === 'Error' || isNaN(res) || !isFinite(res)) {
+                currentOperand = 'Error';
+                expressionHistory = `${fnName}(${val}) = Error`;
+            } else {
+                res = parseFloat(res.toFixed(10));
+                expressionHistory = `${fnName}(${val}) =`;
+                currentOperand = res.toString();
+                lastResult = res;
+            }
+            resetScreen = true;
+        }
+
+        function applyConstant(constantName) {
+            if (currentOperand === 'Error') return;
+            let val;
+            if (constantName === 'pi') val = Math.PI;
+            if (constantName === 'e') val = Math.E;
+            if (constantName === 'ans') val = lastResult !== null ? lastResult : 0;
+
+            currentOperand = val.toString();
+            expressionHistory = formatNumber(currentOperand);
+            resetScreen = true;
+        }
+
+        // Keypad Event Listeners
+        document.querySelector('.keypad-container').addEventListener('click', e => {
+            if (!e.target.matches('button')) return;
+
+            const action = e.target.dataset.action;
+            const number = e.target.dataset.number;
+
+            if (number !== undefined) {
+                appendNumber(number);
+            } else if (action === 'clear') {
+                clearAll();
+            } else if (action === 'sign') {
+                updateSign();
+            } else if (action === 'percent') {
+                percentage();
+            } else if (action === 'add') chooseOperation('+');
+            else if (action === 'subtract') chooseOperation('-');
+            else if (action === 'multiply') chooseOperation('×');
+            else if (action === 'divide') chooseOperation('÷');
+            else if (action === 'power') chooseOperation('^');
+            
+            // Scientific constants & unary
+            else if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sqrt', 'square', 'log', 'ln', 'fact'].includes(action)) {
+                applyUnarySci(action);
+            } else if (['pi', 'e', 'ans'].includes(action)) {
+                applyConstant(action);
+            } else if (action === 'paren') {
+                expressionHistory = '(';
+            }
+
+            if (action === 'calculate') {
+                if (operation != null && previousOperand !== '') {
+                    compute(true);
+                    resetScreen = true;
+                }
+            }
+
+            updateDisplay();
+        });
+
+
+        // --- Wallpaper Manager Logic ---
+        const appElement = document.getElementById('app');
+        const wallpaperModal = document.getElementById('wallpaperModal');
+        const openModalBtn = document.getElementById('openWallpaperModal');
+        const closeModalBtn = document.getElementById('closeModal');
+        const imageUpload = document.getElementById('imageUpload');
+        const presetGrid = document.getElementById('presetGrid');
+
+        const presets = [
+            'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=800&q=80'
+        ];
+
+        function setWallpaper(url) {
+            appElement.style.backgroundImage = `url('${url}')`;
+            localStorage.setItem('calc_wallpaper', url);
+        }
+
+        presets.forEach(url => {
+            const thumb = document.createElement('div');
+            thumb.className = 'wallpaper-thumb';
+            thumb.style.backgroundImage = `url('${url}')`;
+            thumb.addEventListener('click', () => {
+                setWallpaper(url);
+                highlightThumb(thumb);
+            });
+            presetGrid.appendChild(thumb);
+        });
+
+        function highlightThumb(selectedThumb) {
+            document.querySelectorAll('.wallpaper-thumb').forEach(t => t.classList.remove('selected'));
+            selectedThumb.classList.add('selected');
+        }
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const result = event.target.result;
+                    setWallpaper(result);
+                    document.querySelectorAll('.wallpaper-thumb').forEach(t => t.classList.remove('selected'));
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        openModalBtn.addEventListener('click', () => wallpaperModal.classList.add('active'));
+        closeModalBtn.addEventListener('click', () => wallpaperModal.classList.remove('active'));
+        wallpaperModal.addEventListener('click', (e) => {
+            if (e.target === wallpaperModal) wallpaperModal.classList.remove('active');
+        });
+
+        const savedWallpaper = localStorage.getItem('calc_wallpaper');
+        if (savedWallpaper) {
+            setWallpaper(savedWallpaper);
+        } else {
+            setWallpaper(presets[0]);
+        }
+    </script>
+</body>
+</html>

@@ -43,6 +43,118 @@ jobs:
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
 
+      # App icon + release config, generated from appplease-icon.json
+      # (committed by App Please): adaptive foreground/background,
+      # themed monochrome icon, legacy + round icons, splash screen.
+      # Also pins target API, versionCode/name, and R8 shrinking so
+      # every build is Play-ready (creation-time checklist items).
+      - name: Generate app icon, splash, and release config
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PYEOF'
+          import json, os, re
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFont
+
+          spec = {"symbol": "A", "bg": "#c2410c", "fg": "#ffffff", "accent": "#fdba74", "style": "glyph"}
+          p = Path("appplease-icon.json")
+          if p.exists():
+              try: spec.update(json.loads(p.read_text()))
+              except Exception as e: print("icon spec unreadable, using default:", e)
+          RES = Path("android/app/src/main/res")
+          def rgba(hexcolor, a=255):
+              h = hexcolor.lstrip("#")
+              return tuple(int(h[i:i+2], 16) for i in (0, 2, 4)) + (a,)
+          def font(px):
+              for path in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                           "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"]:
+                  if Path(path).exists(): return ImageFont.truetype(path, px)
+              return ImageFont.load_default()
+          def draw_symbol(img, cx, cy, box, color):
+              d = ImageDraw.Draw(img)
+              sym = str(spec.get("symbol") or "A")[:2]
+              size = box
+              while size > 8:
+                  f = font(size)
+                  bb = d.textbbox((0, 0), sym, font=f)
+                  if bb[2] - bb[0] <= box and bb[3] - bb[1] <= box: break
+                  size -= 4
+              bb = d.textbbox((0, 0), sym, font=f)
+              d.text((cx - (bb[2] - bb[0]) / 2 - bb[0], cy - (bb[3] - bb[1]) / 2 - bb[1]),
+                     sym, font=f, fill=color)
+          def save(img, folder, name):
+              d = RES / folder; d.mkdir(parents=True, exist_ok=True)
+              img.save(d / name)
+          bg, fg, accent = rgba(spec["bg"]), rgba(spec["fg"]), rgba(spec["accent"])
+          # Adaptive icon: 108dp canvas, symbol inside the 66dp safe zone.
+          fg_img = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          d = ImageDraw.Draw(fg_img)
+          d.ellipse([86, 86, 346, 346], fill=accent[:3] + (90,))
+          if spec.get("style") == "badge":
+              d.ellipse([300, 70, 372, 142], fill=accent)
+          draw_symbol(fg_img, 216, 216, 210, fg)
+          mono = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          draw_symbol(mono, 216, 216, 210, (0, 0, 0, 255))
+          for density, px in [("mdpi", 108), ("hdpi", 162), ("xhdpi", 216),
+                              ("xxhdpi", 324), ("xxxhdpi", 432)]:
+              save(fg_img.resize((px, px)), f"mipmap-{density}", "ic_launcher_foreground.png")
+              save(mono.resize((px, px)), f"mipmap-{density}", "ic_launcher_monochrome.png")
+          (RES / "values").mkdir(parents=True, exist_ok=True)
+          (RES / "values/ic_launcher_background.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+              f'    <color name="ic_launcher_background">{spec["bg"]}</color>\n</resources>\n')
+          anydpi = RES / "mipmap-anydpi-v26"; anydpi.mkdir(parents=True, exist_ok=True)
+          adaptive = ('<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n'
+              '</adaptive-icon>\n')
+          (anydpi / "ic_launcher.xml").write_text(adaptive)
+          (anydpi / "ic_launcher_round.xml").write_text(adaptive)
+          # Legacy + round launcher icons and splash.
+          for density, px in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96),
+                              ("xxhdpi", 144), ("xxxhdpi", 192)]:
+              icon = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+              d = ImageDraw.Draw(icon)
+              d.rounded_rectangle([0, 0, px - 1, px - 1], radius=px // 4, fill=bg)
+              d.ellipse([px * .2, px * .2, px * .8, px * .8], fill=accent[:3] + (90,))
+              draw_symbol(icon, px // 2, px // 2, int(px * .52), fg)
+              save(icon, f"mipmap-{density}", "ic_launcher.png")
+              mask = Image.new("L", (px, px), 0)
+              ImageDraw.Draw(mask).ellipse([0, 0, px - 1, px - 1], fill=255)
+              rnd = icon.copy(); rnd.putalpha(mask)
+              save(rnd, f"mipmap-{density}", "ic_launcher_round.png")
+          splash = Image.new("RGBA", (1024, 1024), bg)
+          d = ImageDraw.Draw(splash)
+          d.ellipse([262, 262, 762, 762], fill=accent[:3] + (90,))
+          draw_symbol(splash, 512, 512, 420, fg)
+          save(splash, "drawable", "splash.png")
+          for old in RES.glob("drawable*/splash.png"):
+              splash.save(old)
+          print("icon + splash generated from", spec)
+          # Release config: target API, versioning, R8 shrinking.
+          variables = Path("android/variables.gradle")
+          if variables.exists():
+              t = variables.read_text()
+              t = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", t)
+              t = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 36", t)
+              variables.write_text(t)
+          gradle = Path("android/app/build.gradle")
+          if gradle.exists():
+              t = gradle.read_text()
+              run_no = os.environ.get("GITHUB_RUN_NUMBER", "1")
+              tag = os.environ.get("RELEASE_TAG", "v1.0.0").lstrip("v") or "1.0.0"
+              t = re.sub(r"versionCode\s+\d+", f"versionCode {run_no}", t)
+              t = re.sub(r'versionName\s+"[^"]*"', f'versionName "{tag}"', t)
+              t = t.replace("minifyEnabled false", "minifyEnabled true")
+              t = t.replace("shrinkResources false", "shrinkResources true")
+              gradle.write_text(t)
+          print("release config pinned: targetSdk 36, versionCode from run number, R8 on")
+          PYEOF
+
       - name: Decode signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -70,24 +182,37 @@ jobs:
           AAB_UNSIGNED=$(find android/app/build/outputs/bundle/release -name '*.aab' | head -1)
           BUILD_TOOLS=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
           KEY_PASS="${KEY_PASS:-$KS_PASS}"
+          # Keystores made in-app are PKCS12; older keytool files may be
+          # JKS/JCEKS. Detect by magic bytes so either kind just works.
+          MAGIC=$(head -c 4 "$RUNNER_TEMP/release.keystore" | od -An -tx1 | tr -d ' \n')
+          case "$MAGIC" in
+            feedfeed) KS_TYPE=JKS ;;
+            cececece) KS_TYPE=JCEKS ;;
+            *) KS_TYPE=PKCS12 ;;
+          esac
+          echo "Keystore type: $KS_TYPE"
+          # APK/AAB named after the app (repo slug): <app>-release.apk
+          APP_SLUG="${GITHUB_REPOSITORY##*/}"
+          echo "APK_NAME=${APP_SLUG}-release.apk" >> "$GITHUB_ENV"
+          echo "AAB_NAME=${APP_SLUG}-release.aab" >> "$GITHUB_ENV"
           "$BUILD_TOOLS/apksigner" sign \
-            --ks "$RUNNER_TEMP/release.keystore" \
+            --ks "$RUNNER_TEMP/release.keystore" --ks-type "$KS_TYPE" \
             --ks-pass "pass:$KS_PASS" --ks-key-alias "$KEY_ALIAS" \
             --key-pass "pass:$KEY_PASS" \
-            --out app-release.apk "$APK_UNSIGNED"
-          "$BUILD_TOOLS/apksigner" verify --verbose app-release.apk
-          cp "$AAB_UNSIGNED" app-release.aab
-          jarsigner -keystore "$RUNNER_TEMP/release.keystore" \
+            --out "${APP_SLUG}-release.apk" "$APK_UNSIGNED"
+          "$BUILD_TOOLS/apksigner" verify --verbose "${APP_SLUG}-release.apk"
+          cp "$AAB_UNSIGNED" "${APP_SLUG}-release.aab"
+          jarsigner -storetype "$KS_TYPE" -keystore "$RUNNER_TEMP/release.keystore" \
             -storepass "$KS_PASS" -keypass "$KEY_PASS" \
-            app-release.aab "$KEY_ALIAS"
-          ls -lh app-release.apk app-release.aab
+            "${APP_SLUG}-release.aab" "$KEY_ALIAS"
+          ls -lh "${APP_SLUG}-release.apk" "${APP_SLUG}-release.aab"
 
       - name: Publish to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release create "$TAG" app-release.apk app-release.aab \
+          gh release create "$TAG" "$APK_NAME" "$AAB_NAME" \
             --title "$TAG" \
-            --notes "Signed build. Install app-release.apk on your phone; app-release.aab is for Google Play." \
-          || gh release upload "$TAG" app-release.apk app-release.aab --clobber
+            --notes "Signed build. Install $APK_NAME on your phone; $AAB_NAME is for Google Play." \
+          || gh release upload "$TAG" "$APK_NAME" "$AAB_NAME" --clobber

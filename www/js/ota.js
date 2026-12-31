@@ -11,6 +11,12 @@
  *   3. CapacitorUpdater.set() switches to it and reloads immediately.
  *      If the new bundle never calls notifyAppReady(), it rolls back.
  *
+ * WHEN it checks: on cold load AND every time the app returns to the
+ * foreground (visibilitychange / focus / Capacitor resume), throttled.
+ * Checking only on cold load was a real bug: going to the home screen
+ * and reopening usually RESUMES the existing WebView without reloading
+ * the page, so a freshly published update was never even looked for.
+ *
  * NOTE: there is no bundler in generated apps, so the plugin is called
  * through the Capacitor bridge (Capacitor.Plugins / nativePromise) —
  * a bare `import '@capgo/capacitor-updater'` cannot resolve in the
@@ -20,6 +26,11 @@
  * holds no GitHub token — embedding one would leak it to anyone with
  * the APK), so OTA requires the app repo to be public. App Please
  * explains this and asks before making a repo public.
+ *
+ * Diagnostics: every check records its outcome to
+ * localStorage 'ota:lastCheck' and window.__otaDiagnostics, so a
+ * "published but didn't update" report can be debugged instead of
+ * guessed at. Nothing is shown to end users.
  */
 
 // Builder rewrites this per project:
@@ -39,6 +50,14 @@ function updaterCall(method, options) {
 }
 const isNative = () => Boolean(window.Capacitor?.isNativePlatform?.());
 
+function recordDiagnostics(entry) {
+  const diag = { at: new Date().toISOString(), manifestUrl: OTA_MANIFEST_URL, ...entry };
+  try { localStorage.setItem('ota:lastCheck', JSON.stringify(diag)); } catch { /* private mode */ }
+  window.__otaDiagnostics = diag;
+  console.debug('[ota]', diag.status, diag.version || diag.reason || diag.error || '');
+  return diag;
+}
+
 /** Must be called once the app has booted successfully. Rollback guard. */
 export async function notifyReady() {
   if (isNative()) await updaterCall('notifyAppReady').catch(() => {});
@@ -57,20 +76,22 @@ export async function currentVersion() {
  * Returns {status: 'up-to-date'|'applied'|'unavailable'|'error', ...}
  */
 export async function checkForUpdate(onStatus = () => {}) {
-  if (!isNative()) return { status: 'unavailable', reason: 'no native bridge' };
+  if (!isNative()) return recordDiagnostics({ status: 'unavailable', reason: 'no native bridge' });
   if (OTA_MANIFEST_URL.includes('example.invalid')) {
     console.warn('[ota] manifest URL not configured');
-    return { status: 'unavailable', reason: 'manifest URL not configured' };
+    return recordDiagnostics({ status: 'unavailable', reason: 'manifest URL not configured' });
   }
   try {
     onStatus('Checking for updates…');
+    // Cache-bust: raw.githubusercontent.com is CDN-cached (max-age=300),
+    // so without this a just-published manifest can read as the old one.
     const res = await fetch(`${OTA_MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
     const manifest = await res.json();
     const mine = await currentVersion();
     if (!manifest.version || manifest.version === mine) {
       onStatus(`Up to date (${mine})`);
-      return { status: 'up-to-date', version: mine };
+      return recordDiagnostics({ status: 'up-to-date', version: mine, manifestVersion: manifest.version ?? null });
     }
     onStatus(`Downloading update ${manifest.version}…`);
     const bundle = await updaterCall('download', {
@@ -78,31 +99,62 @@ export async function checkForUpdate(onStatus = () => {}) {
       version: manifest.version,
       ...(manifest.sha256 ? { checksum: manifest.sha256 } : {}),
     });
+    if (!bundle) throw new Error('updater plugin unavailable (download returned nothing)');
     onStatus(`Applying update ${manifest.version}…`);
+    recordDiagnostics({ status: 'applying', version: manifest.version, fromVersion: mine });
     await updaterCall('set', bundle); // switches + reloads the app
     return { status: 'applied', version: manifest.version };
   } catch (err) {
     // Silent for end users: a private repo (manifest needs auth),
-    // no OTA release yet, or offline all land here. Console only.
+    // no OTA release yet, CDN still propagating, or offline all land
+    // here. Console + diagnostics only; the resume check retries.
     console.warn('[ota] update check failed:', err);
-    return { status: 'error', error: String(err) };
+    return recordDiagnostics({ status: 'error', error: String(err?.message ?? err) });
   }
 }
 
 // Auto-run when loaded by a generated app (builder injects
 // <script type="module" src="js/ota.js"> into index.html):
-// rollback guard first, then a silent update check. NOTHING is shown
-// to end users by default - no version badge, no error text (a shipped
-// app must never display "Update check failed"). Only a brief subtle
-// "Updated" toast appears if an update is about to apply. All other
-// status/errors go to console for debugging.
+// rollback guard first, then a silent update check on load and on
+// every return to foreground. NOTHING is shown to end users by
+// default - no version badge, no error text (a shipped app must never
+// display "Update check failed"). All status/errors go to console +
+// diagnostics for debugging.
 if (typeof document !== 'undefined' && !window.__appPleaseOtaStarted) {
   window.__appPleaseOtaStarted = true;
+  let lastCheckAt = 0;
+  let checking = false;
+  const maybeCheck = async (force = false) => {
+    if (!isNative() || checking) return;
+    if (!force && Date.now() - lastCheckAt < 15000) return; // throttle resumes
+    checking = true;
+    lastCheckAt = Date.now();
+    try { await checkForUpdate(); } finally { checking = false; }
+  };
   const start = async () => {
     await notifyReady();
-    if (!isNative()) return;
-    const result = await checkForUpdate((msg) => console.debug('[ota]', msg));
-    console.debug('[ota] result', result.status, result.version || result.reason || '');
+    await maybeCheck(true);
+    // Return-to-foreground: home-screen reopen usually resumes the
+    // WebView WITHOUT reloading, so without these listeners a new
+    // update is never fetched until the app is force-closed.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) maybeCheck();
+    });
+    window.addEventListener('focus', () => maybeCheck());
+    window.addEventListener('pageshow', () => maybeCheck());
+    try {
+      const cap = window.Capacitor;
+      if (typeof cap?.Plugins?.App?.addListener === 'function') {
+        cap.Plugins.App.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) maybeCheck();
+        });
+        cap.Plugins.App.addListener('resume', () => maybeCheck());
+      } else if (typeof cap?.addListener === 'function') {
+        cap.addListener('App', 'appStateChange', ({ isActive }) => {
+          if (isActive) maybeCheck();
+        });
+      }
+    } catch { /* visibility/focus listeners above still cover resume */ }
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

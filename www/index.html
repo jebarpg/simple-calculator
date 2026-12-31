@@ -51,10 +51,10 @@
         /* Top Bar */
         .top-bar {
             position: absolute;
-            top: 0;
+            top: max(env(safe-area-inset-top, 0px), 24px);
             left: 0;
             width: 100%;
-            padding: 20px;
+            padding: 16px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -120,10 +120,12 @@
             width: 100%;
             max-width: 450px;
             margin: 0 auto;
-            padding: 20px;
+            padding: 76px 20px 20px 20px;
             display: flex;
             flex-direction: column;
             max-height: 100vh;
+            justify-content: flex-end;
+            flex: 1;
         }
 
         /* Display */
@@ -132,8 +134,8 @@
             text-align: right;
             word-break: break-all;
             word-wrap: break-word;
-            min-height: 100px;
-            max-height: 130px;
+            min-height: 90px;
+            max-height: 120px;
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
@@ -215,9 +217,9 @@
         }
 
         .calculator.is-scientific .btn {
-            height: 50px;
-            font-size: 1rem;
-            border-radius: 14px;
+            height: 48px;
+            font-size: 0.95rem;
+            border-radius: 12px;
         }
 
         .btn:active {
@@ -232,7 +234,7 @@
         }
 
         .calculator.is-scientific .btn.operator {
-            font-size: 1.2rem;
+            font-size: 1.1rem;
         }
 
         .btn.function {
@@ -243,7 +245,7 @@
         .btn.sci-fn {
             background: var(--btn-sci-bg);
             color: var(--btn-sci-color);
-            font-size: 0.9rem;
+            font-size: 0.85rem;
         }
 
         .btn.zero {
@@ -254,7 +256,7 @@
         }
 
         .calculator.is-scientific .btn.zero {
-            border-radius: 14px;
+            border-radius: 12px;
             padding-left: 0;
             grid-column: span 2;
         }

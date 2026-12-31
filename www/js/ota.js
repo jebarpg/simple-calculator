@@ -3,8 +3,9 @@
  *
  * Flow (Capgo manual mode, self-hosted — no Capgo Cloud account):
  *   1. GET OTA_MANIFEST_URL -> { version, url, sha256 }
- *      Published by App Please to the "ota" GitHub Release in this
- *      app's repo (bundle.zip + manifest.json assets).
+ *      Published by App Please to ota/ in this app's repo and served
+ *      from raw.githubusercontent.com (CORS-enabled, unlike the
+ *      github.com release-download redirect).
  *   2. If version != current bundle version, CapacitorUpdater.download()
  *      fetches the zip; the plugin verifies and stages it.
  *   3. CapacitorUpdater.set() switches to it and reloads immediately.
@@ -22,8 +23,8 @@
  */
 
 // Builder rewrites this per project:
-// https://github.com/<user>/<repo>/releases/download/ota/manifest.json
-export const OTA_MANIFEST_URL = 'https://github.com/jebarpg/simple-calculator/releases/download/ota/manifest.json';
+// https://raw.githubusercontent.com/<user>/<repo>/main/ota/manifest.json
+export const OTA_MANIFEST_URL = 'https://raw.githubusercontent.com/jebarpg/simple-calculator/main/ota/manifest.json';
 
 function updaterCall(method, options) {
   const cap = window.Capacitor;
@@ -58,12 +59,12 @@ export async function currentVersion() {
 export async function checkForUpdate(onStatus = () => {}) {
   if (!isNative()) return { status: 'unavailable', reason: 'no native bridge' };
   if (OTA_MANIFEST_URL.includes('example.invalid')) {
-    onStatus('Updates not set up for this build yet.');
+    console.warn('[ota] manifest URL not configured');
     return { status: 'unavailable', reason: 'manifest URL not configured' };
   }
   try {
     onStatus('Checking for updates…');
-    const res = await fetch(OTA_MANIFEST_URL, { cache: 'no-store' });
+    const res = await fetch(`${OTA_MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
     const manifest = await res.json();
     const mine = await currentVersion();
@@ -81,32 +82,27 @@ export async function checkForUpdate(onStatus = () => {}) {
     await updaterCall('set', bundle); // switches + reloads the app
     return { status: 'applied', version: manifest.version };
   } catch (err) {
-    onStatus(`Update check failed: ${err.message}`);
+    // Silent for end users: a private repo (manifest needs auth),
+    // no OTA release yet, or offline all land here. Console only.
+    console.warn('[ota] update check failed:', err);
     return { status: 'error', error: String(err) };
   }
 }
 
 // Auto-run when loaded by a generated app (builder injects
 // <script type="module" src="js/ota.js"> into index.html):
-// rollback guard first, then a small version/status badge so the user
-// can see which bundle is running and whether an update landed.
+// rollback guard first, then a silent update check. NOTHING is shown
+// to end users by default - no version badge, no error text (a shipped
+// app must never display "Update check failed"). Only a brief subtle
+// "Updated" toast appears if an update is about to apply. All other
+// status/errors go to console for debugging.
 if (typeof document !== 'undefined' && !window.__appPleaseOtaStarted) {
   window.__appPleaseOtaStarted = true;
   const start = async () => {
     await notifyReady();
-    const badge = document.createElement('div');
-    badge.id = 'appplease-ota-badge';
-    badge.style.cssText = 'position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));'
-      + 'z-index:99999;font:11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;'
-      + 'background:rgba(0,0,0,.55);color:#fff;pointer-events:none;opacity:.85';
-    badge.textContent = `Version ${await currentVersion()}`;
-    document.body.appendChild(badge);
-    if (isNative()) {
-      const result = await checkForUpdate((msg) => { badge.textContent = msg; });
-      if (result.status === 'up-to-date') {
-        badge.textContent = `Version ${result.version} · up to date`;
-      }
-    }
+    if (!isNative()) return;
+    const result = await checkForUpdate((msg) => console.debug('[ota]', msg));
+    console.debug('[ota] result', result.status, result.version || result.reason || '');
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

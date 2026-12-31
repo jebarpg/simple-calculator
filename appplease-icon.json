@@ -1,0 +1,9 @@
+{
+  "appName": "Simple calculator",
+  "symbol": "∑",
+  "bg": "#be185d",
+  "fg": "#fdf2f8",
+  "accent": "#f9a8d4",
+  "style": "glyph",
+  "label": "Auto icon for Simple calculator"
+}

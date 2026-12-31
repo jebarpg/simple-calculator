@@ -48,10 +48,10 @@
             transition: background 0.3s ease, backdrop-filter 0.3s ease;
         }
 
-        /* Top Bar */
+        /* Top Bar - positioned lower with generous breathing room */
         .top-bar {
             position: absolute;
-            top: max(env(safe-area-inset-top, 0px), 24px);
+            top: max(env(safe-area-inset-top, 0px), 48px);
             left: 0;
             width: 100%;
             padding: 16px 20px;
@@ -120,7 +120,7 @@
             width: 100%;
             max-width: 450px;
             margin: 0 auto;
-            padding: 76px 20px 20px 20px;
+            padding: 96px 20px 20px 20px;
             display: flex;
             flex-direction: column;
             max-height: 100vh;

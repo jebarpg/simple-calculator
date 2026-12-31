@@ -3,7 +3,7 @@
  *
  * Flow (Capgo manual mode, self-hosted — no Capgo Cloud account):
  *   1. GET OTA_MANIFEST_URL -> { version, url, sha256 }
- *      Published by App Please to ota/ in this app's repo and served
+ *      Published by App Please to ota/ in the bundle repo and served
  *      from raw.githubusercontent.com (CORS-enabled, unlike the
  *      github.com release-download redirect).
  *   2. If version != current bundle version, CapacitorUpdater.download()
@@ -24,8 +24,9 @@
  *
  * The manifest/bundle URLs must be fetchable WITHOUT auth (the app
  * holds no GitHub token — embedding one would leak it to anyone with
- * the APK), so OTA requires the app repo to be public. App Please
- * explains this and asks before making a repo public.
+ * the APK), so the repo SERVING the bundle must be public. By default
+ * that is a separate bundle-only repo (<app>-ota: minified bundle +
+ * manifest, no source), so the code repo itself stays private.
  *
  * Diagnostics: every check records its outcome to
  * localStorage 'ota:lastCheck' and window.__otaDiagnostics, so a
@@ -35,7 +36,7 @@
 
 // Builder rewrites this per project:
 // https://raw.githubusercontent.com/<user>/<repo>/main/ota/manifest.json
-export const OTA_MANIFEST_URL = 'https://raw.githubusercontent.com/jebarpg/simple-calculator/main/ota/manifest.json';
+export const OTA_MANIFEST_URL = 'https://raw.githubusercontent.com/jebarpg/simple-calculator-ota/main/ota/manifest.json';
 
 function updaterCall(method, options) {
   const cap = window.Capacitor;

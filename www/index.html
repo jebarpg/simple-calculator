@@ -450,74 +450,6 @@
         .theme-chip:active {
             background: rgba(255,255,255,0.3);
         }
-
-        /* Feedback Menu & Form */
-        .feedback-buttons {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-        }
-        .feedback-btn {
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.2);
-            color: #fff;
-            padding: 10px 8px;
-            border-radius: 12px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            cursor: pointer;
-            text-align: center;
-            transition: background 0.2s;
-        }
-        .feedback-btn:active {
-            background: rgba(255,255,255,0.25);
-        }
-
-        .feedback-form-container {
-            background: rgba(255,255,255,0.05);
-            padding: 14px;
-            border-radius: 14px;
-            display: none;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .feedback-form-container.active {
-            display: flex;
-        }
-        .feedback-form-title {
-            color: #fff;
-            font-size: 0.9rem;
-            font-weight: 600;
-        }
-        .feedback-textarea {
-            width: 100%;
-            height: 90px;
-            background: rgba(0,0,0,0.4);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 8px;
-            padding: 10px;
-            color: #fff;
-            font-size: 0.9rem;
-            resize: none;
-        }
-        .feedback-textarea:focus {
-            outline: none;
-            border-color: #0a84ff;
-        }
-        .feedback-submit {
-            background: #0a84ff;
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            padding: 10px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-align: center;
-        }
-        .feedback-submit:active {
-            opacity: 0.8;
-        }
     </style>
 </head>
 <body>
@@ -624,7 +556,7 @@
         <div class="modal" id="wallpaperModal">
             <div class="modal-content">
                 <div class="modal-header">
-                    <span>Customization & Feedback</span>
+                    <span>Customization</span>
                     <button class="close-modal" id="closeModal">Done</button>
                 </div>
 
@@ -685,19 +617,6 @@
                 <div class="preset-title">Wallpaper Presets</div>
                 <div class="wallpaper-grid" id="presetGrid">
                     <!-- Presets injected via JS -->
-                </div>
-
-                <div class="preset-title">Feedback & Support</div>
-                <div class="feedback-buttons">
-                    <button class="feedback-btn" onclick="openFeedbackForm('Send feedback')">Send feedback</button>
-                    <button class="feedback-btn" onclick="openFeedbackForm('Report a bug')">Report a bug</button>
-                    <button class="feedback-btn" onclick="openFeedbackForm('Request a feature')">Request a feature</button>
-                </div>
-
-                <div class="feedback-form-container" id="feedbackFormContainer">
-                    <div class="feedback-form-title" id="feedbackFormTitle">Send Feedback</div>
-                    <textarea class="feedback-textarea" id="feedbackText" placeholder="Type your message here..."></textarea>
-                    <button class="feedback-submit" onclick="submitFeedback()">Submit & Share</button>
                 </div>
             </div>
         </div>
@@ -1154,57 +1073,6 @@
                 sciBgColorInput.value = '#090114'; sciTextColorInput.value = '#00ff66';
             }
             updateButtonColors();
-        }
-
-        // --- Feedback Functionality ---
-        let currentFeedbackType = 'Send feedback';
-        const feedbackFormContainer = document.getElementById('feedbackFormContainer');
-        const feedbackFormTitle = document.getElementById('feedbackFormTitle');
-        const feedbackText = document.getElementById('feedbackText');
-
-        function openFeedbackForm(type) {
-            currentFeedbackType = type;
-            feedbackFormTitle.innerText = type;
-            feedbackFormContainer.classList.add('active');
-            feedbackText.value = '';
-            feedbackText.focus();
-        }
-
-        async function submitFeedback() {
-            const msg = feedbackText.value.trim();
-            if (!msg) {
-                alert('Please enter a message before submitting.');
-                return;
-            }
-
-            const title = `Wallpaper Calculator: ${currentFeedbackType}`;
-            const text = `${currentFeedbackType}\n\n${msg}`;
-
-            const P = window.Capacitor?.Plugins ?? {};
-            const native = Boolean(window.Capacitor?.isNativePlatform?.());
-
-            try {
-                if (native && P.Share) {
-                    await P.Share.share({
-                        title: title,
-                        text: text,
-                        dialogTitle: currentFeedbackType
-                    });
-                } else if (navigator.share) {
-                    await navigator.share({
-                        title: title,
-                        text: text
-                    });
-                } else {
-                    // Fallback mailto
-                    const mailtoUrl = `mailto:support@wallpapercalc.app?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
-                    window.location.href = mailtoUrl;
-                }
-                feedbackFormContainer.classList.remove('active');
-                feedbackText.value = '';
-            } catch (err) {
-                console.log('Share canceled or failed:', err);
-            }
         }
 
         // Init

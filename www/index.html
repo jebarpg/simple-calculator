@@ -433,13 +433,12 @@
         }
 
         .theme-chip {
-            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
             color: #fff;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-            padding: 10px 6px;
+            padding: 8px 6px;
             border-radius: 12px;
             font-size: 0.75rem;
-            font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
             flex: 1 1 calc(33.33% - 6px);
@@ -447,12 +446,9 @@
             text-align: center;
             overflow: hidden;
             text-overflow: ellipsis;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
-            transition: transform 0.1s, filter 0.2s;
         }
         .theme-chip:active {
-            transform: scale(0.95);
-            filter: brightness(1.2);
+            background: rgba(255,255,255,0.3);
         }
     </style>
 </head>
@@ -566,15 +562,15 @@
 
                 <div class="preset-title">Button Color Themes</div>
                 <div class="theme-presets">
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #262629 0%, #ff9f0a 50%, #64d2ff 100%);" onclick="applyThemePreset('apple')">Apple Dark</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #001a1a 0%, #ff007f 50%, #00ffff 100%);" onclick="applyThemePreset('neon')">Cyber Neon</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #ffe6ea 0%, #ffb7b2 50%, #e2f0cb 100%); color: #333;" onclick="applyThemePreset('pastel')">Soft Pastel</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #222222 0%, #555555 50%, #1b1b1b 100%);" onclick="applyThemePreset('mono')">Minimal Mono</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #073642 0%, #b58900 50%, #2aa198 100%);" onclick="applyThemePreset('solarized')">Solarized</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #064e3b 0%, #059669 50%, #34d399 100%);" onclick="applyThemePreset('emerald')">Emerald</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #4c1d95 0%, #f43f5e 50%, #fb7185 100%);" onclick="applyThemePreset('sunset')">Sunset Glow</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #311042 0%, #a855f7 50%, #c084fc 100%);" onclick="applyThemePreset('royal')">Royal Purple</div>
-                    <div class="theme-chip" style="background: linear-gradient(135deg, #120428 0%, #00f0ff 50%, #00ff66 100%); color: #000;" onclick="applyThemePreset('cyberpunk')">Cyberpunk</div>
+                    <div class="theme-chip" onclick="applyThemePreset('apple')">Apple Dark</div>
+                    <div class="theme-chip" onclick="applyThemePreset('neon')">Cyber Neon</div>
+                    <div class="theme-chip" onclick="applyThemePreset('pastel')">Soft Pastel</div>
+                    <div class="theme-chip" onclick="applyThemePreset('mono')">Minimal Mono</div>
+                    <div class="theme-chip" onclick="applyThemePreset('solarized')">Solarized</div>
+                    <div class="theme-chip" onclick="applyThemePreset('emerald')">Emerald</div>
+                    <div class="theme-chip" onclick="applyThemePreset('sunset')">Sunset Glow</div>
+                    <div class="theme-chip" onclick="applyThemePreset('royal')">Royal Purple</div>
+                    <div class="theme-chip" onclick="applyThemePreset('cyberpunk')">Cyberpunk</div>
                 </div>
 
                 <div class="color-customizer">

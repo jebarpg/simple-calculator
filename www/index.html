@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Wallpaper Calculator</title>
+    <title>Simple calculator</title>
     <style>
         * {
             box-sizing: border-box;
@@ -450,6 +450,29 @@
         .theme-chip:active {
             background: rgba(255,255,255,0.3);
         }
+
+        /* Feedback Menu */
+        .feedback-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .feedback-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #fff;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .feedback-btn:active {
+            transform: scale(0.96);
+            background: rgba(255,255,255,0.2);
+        }
     </style>
 </head>
 <body>
@@ -618,12 +641,39 @@
                 <div class="wallpaper-grid" id="presetGrid">
                     <!-- Presets injected via JS -->
                 </div>
+
+                <div class="preset-title">Feedback</div>
+                <div class="feedback-grid">
+                    <button class="feedback-btn" onclick="sendFeedback('Bug')">Report Bug</button>
+                    <button class="feedback-btn" onclick="sendFeedback('Feature request')">Feature Request</button>
+                </div>
             </div>
         </div>
     </div>
 
     <script src="js/ota.js"></script>
     <script>
+        const APP_VERSION = '1.0.0';
+
+        function sendFeedback(type) {
+            alert("Your email app will open — tap Send there to send this feedback.");
+            const summary = prompt(`Enter a short summary for your ${type.toLowerCase()}:`);
+            if (summary === null) return; // user cancelled
+
+            let email = '';
+            if (type === 'Bug') {
+                email = 'jebradwell+simple-calculator+bug@gmail.com';
+            } else if (type === 'Feature request') {
+                email = 'jebradwell+simple-calculator+feature-request@gmail.com';
+            }
+
+            const subject = `[Simple calculator] [${type}] ${summary}`;
+            const body = `${summary}\n\nApp Version: ${APP_VERSION}`;
+
+            const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.location.href = mailtoUrl;
+        }
+
         // --- Calculator Mode Toggle ---
         const modeToggleBtn = document.getElementById('modeToggleBtn');
         const calculatorBox = document.getElementById('calculatorBox');

@@ -450,29 +450,6 @@
         .theme-chip:active {
             background: rgba(255,255,255,0.3);
         }
-
-        /* Feedback menu buttons */
-        .feedback-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
-        }
-        .feedback-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #fff;
-            padding: 12px;
-            border-radius: 12px;
-            font-size: 0.85rem;
-            font-weight: 500;
-            cursor: pointer;
-            text-align: center;
-            transition: background 0.2s, transform 0.1s;
-        }
-        .feedback-btn:active {
-            background: rgba(255, 255, 255, 0.2);
-            transform: scale(0.96);
-        }
     </style>
 </head>
 <body>
@@ -641,56 +618,11 @@
                 <div class="wallpaper-grid" id="presetGrid">
                     <!-- Presets injected via JS -->
                 </div>
-
-                <div class="preset-title">Feedback & Support</div>
-                <div class="feedback-grid">
-                    <button class="feedback-btn" onclick="sendFeedback('Bug')">Report a Bug</button>
-                    <button class="feedback-btn" onclick="sendFeedback('Feature request')">Feature Request</button>
-                    <button class="feedback-btn" onclick="sendFeedback('Question')">Ask a Question</button>
-                    <button class="feedback-btn" onclick="sendFeedback('Other')">Other Feedback</button>
-                </div>
             </div>
         </div>
     </div>
 
     <script>
-        const APP_VERSION = '1.0.0';
-
-        // --- Feedback Handler ---
-        function sendFeedback(type) {
-            const summary = prompt(`Brief summary for ${type}:`);
-            if (summary === null) return; // cancelled
-            
-            const addresses = {
-                'Bug': 'jebradwell+wallpaper-calculator+bug@gmail.com',
-                'Feature request': 'jebradwell+wallpaper-calculator+feature-request@gmail.com',
-                'Question': 'jebradwell+wallpaper-calculator+question@gmail.com',
-                'Other': 'jebradwell+wallpaper-calculator+other@gmail.com'
-            };
-
-            const email = addresses[type] || 'jebradwell+wallpaper-calculator+other@gmail.com';
-            const subject = `[Wallpaper Calculator] [${type}] ${summary}`;
-            const body = `App Version: ${APP_VERSION}\n\n${summary}`;
-
-            const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-            
-            // Try fallback / share / location href
-            const P = window.Capacitor?.Plugins ?? {};
-            const native = Boolean(window.Capacitor?.isNativePlatform?.());
-
-            if (native && P.Share) {
-                P.Share.share({
-                    title: subject,
-                    text: body,
-                    dialogTitle: 'Send Feedback'
-                }).catch(() => {
-                    window.location.href = mailtoUrl;
-                });
-            } else {
-                window.location.href = mailtoUrl;
-            }
-        }
-
         // --- Calculator Mode Toggle ---
         const modeToggleBtn = document.getElementById('modeToggleBtn');
         const calculatorBox = document.getElementById('calculatorBox');

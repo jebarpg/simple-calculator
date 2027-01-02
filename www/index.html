@@ -451,72 +451,27 @@
             background: rgba(255,255,255,0.3);
         }
 
-        /* Feedback Menu & Form */
-        .feedback-buttons {
+        /* Feedback menu buttons */
+        .feedback-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 8px;
         }
         .feedback-btn {
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
             color: #fff;
-            padding: 10px 8px;
+            padding: 12px;
             border-radius: 12px;
-            font-size: 0.8rem;
+            font-size: 0.85rem;
             font-weight: 500;
             cursor: pointer;
             text-align: center;
-            transition: background 0.2s;
+            transition: background 0.2s, transform 0.1s;
         }
         .feedback-btn:active {
-            background: rgba(255,255,255,0.25);
-        }
-
-        .feedback-form-container {
-            background: rgba(255,255,255,0.05);
-            padding: 14px;
-            border-radius: 14px;
-            display: none;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .feedback-form-container.active {
-            display: flex;
-        }
-        .feedback-form-title {
-            color: #fff;
-            font-size: 0.9rem;
-            font-weight: 600;
-        }
-        .feedback-textarea {
-            width: 100%;
-            height: 90px;
-            background: rgba(0,0,0,0.4);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 8px;
-            padding: 10px;
-            color: #fff;
-            font-size: 0.9rem;
-            resize: none;
-        }
-        .feedback-textarea:focus {
-            outline: none;
-            border-color: #0a84ff;
-        }
-        .feedback-submit {
-            background: #0a84ff;
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            padding: 10px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-align: center;
-        }
-        .feedback-submit:active {
-            opacity: 0.8;
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0.96);
         }
     </style>
 </head>
@@ -624,7 +579,7 @@
         <div class="modal" id="wallpaperModal">
             <div class="modal-content">
                 <div class="modal-header">
-                    <span>Customization & Feedback</span>
+                    <span>Customization</span>
                     <button class="close-modal" id="closeModal">Done</button>
                 </div>
 
@@ -688,22 +643,54 @@
                 </div>
 
                 <div class="preset-title">Feedback & Support</div>
-                <div class="feedback-buttons">
-                    <button class="feedback-btn" onclick="openFeedbackForm('Send feedback')">Send feedback</button>
-                    <button class="feedback-btn" onclick="openFeedbackForm('Report a bug')">Report a bug</button>
-                    <button class="feedback-btn" onclick="openFeedbackForm('Request a feature')">Request a feature</button>
-                </div>
-
-                <div class="feedback-form-container" id="feedbackFormContainer">
-                    <div class="feedback-form-title" id="feedbackFormTitle">Send Feedback</div>
-                    <textarea class="feedback-textarea" id="feedbackText" placeholder="Type your message here..."></textarea>
-                    <button class="feedback-submit" onclick="submitFeedback()">Submit & Share</button>
+                <div class="feedback-grid">
+                    <button class="feedback-btn" onclick="sendFeedback('Bug')">Report a Bug</button>
+                    <button class="feedback-btn" onclick="sendFeedback('Feature request')">Feature Request</button>
+                    <button class="feedback-btn" onclick="sendFeedback('Question')">Ask a Question</button>
+                    <button class="feedback-btn" onclick="sendFeedback('Other')">Other Feedback</button>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
+        const APP_VERSION = '1.0.0';
+
+        // --- Feedback Handler ---
+        function sendFeedback(type) {
+            const summary = prompt(`Brief summary for ${type}:`);
+            if (summary === null) return; // cancelled
+            
+            const addresses = {
+                'Bug': 'jebradwell+wallpaper-calculator+bug@gmail.com',
+                'Feature request': 'jebradwell+wallpaper-calculator+feature-request@gmail.com',
+                'Question': 'jebradwell+wallpaper-calculator+question@gmail.com',
+                'Other': 'jebradwell+wallpaper-calculator+other@gmail.com'
+            };
+
+            const email = addresses[type] || 'jebradwell+wallpaper-calculator+other@gmail.com';
+            const subject = `[Wallpaper Calculator] [${type}] ${summary}`;
+            const body = `App Version: ${APP_VERSION}\n\n${summary}`;
+
+            const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            
+            // Try fallback / share / location href
+            const P = window.Capacitor?.Plugins ?? {};
+            const native = Boolean(window.Capacitor?.isNativePlatform?.());
+
+            if (native && P.Share) {
+                P.Share.share({
+                    title: subject,
+                    text: body,
+                    dialogTitle: 'Send Feedback'
+                }).catch(() => {
+                    window.location.href = mailtoUrl;
+                });
+            } else {
+                window.location.href = mailtoUrl;
+            }
+        }
+
         // --- Calculator Mode Toggle ---
         const modeToggleBtn = document.getElementById('modeToggleBtn');
         const calculatorBox = document.getElementById('calculatorBox');
@@ -1154,57 +1141,6 @@
                 sciBgColorInput.value = '#090114'; sciTextColorInput.value = '#00ff66';
             }
             updateButtonColors();
-        }
-
-        // --- Feedback Functionality ---
-        let currentFeedbackType = 'Send feedback';
-        const feedbackFormContainer = document.getElementById('feedbackFormContainer');
-        const feedbackFormTitle = document.getElementById('feedbackFormTitle');
-        const feedbackText = document.getElementById('feedbackText');
-
-        function openFeedbackForm(type) {
-            currentFeedbackType = type;
-            feedbackFormTitle.innerText = type;
-            feedbackFormContainer.classList.add('active');
-            feedbackText.value = '';
-            feedbackText.focus();
-        }
-
-        async function submitFeedback() {
-            const msg = feedbackText.value.trim();
-            if (!msg) {
-                alert('Please enter a message before submitting.');
-                return;
-            }
-
-            const title = `Wallpaper Calculator: ${currentFeedbackType}`;
-            const text = `${currentFeedbackType}\n\n${msg}`;
-
-            const P = window.Capacitor?.Plugins ?? {};
-            const native = Boolean(window.Capacitor?.isNativePlatform?.());
-
-            try {
-                if (native && P.Share) {
-                    await P.Share.share({
-                        title: title,
-                        text: text,
-                        dialogTitle: currentFeedbackType
-                    });
-                } else if (navigator.share) {
-                    await navigator.share({
-                        title: title,
-                        text: text
-                    });
-                } else {
-                    // Fallback mailto
-                    const mailtoUrl = `mailto:support@wallpapercalc.app?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
-                    window.location.href = mailtoUrl;
-                }
-                feedbackFormContainer.classList.remove('active');
-                feedbackText.value = '';
-            } catch (err) {
-                console.log('Share canceled or failed:', err);
-            }
         }
 
         // Init
